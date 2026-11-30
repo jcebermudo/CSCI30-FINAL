@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 
+from PIL import Image
 from picture import Picture
 
 class SeamCarver(Picture):
-    ## TO-DO: fill in the methods below
     def energy(self, i: int, j: int) -> float:
         width = self.width()
         height = self.height()
@@ -66,65 +66,10 @@ class SeamCarver(Picture):
         path.reverse()
 
         return path
-        '''
-        Return a sequence of indices representing the lowest-energy
-        vertical seam
-
-        Milestone 2 (pytest -m m2)
-        '''
-        '''raise NotImplementedError'''
 
     def find_horizontal_seam(self) -> list[int]:
-        width = self.width()
-        height = self.height()
-
-        cumulative = [[0 for x in range(width)] for y in range(height)]
-
-        for y in range(height):
-            cumulative[y][0] = self.energy(0, y)
-
-        for x in range(1, width):
-            for y in range(height):
-                smallest_value = cumulative[y][x - 1]
-
-                if y > 0:
-                    smallest_value = min(smallest_value, cumulative[y - 1][x - 1])
-
-                if y < height - 1:
-                    smallest_value = min(smallest_value, cumulative[y + 1][x - 1])
-
-                cumulative[y][x] = self.energy(x, y) + smallest_value
-
-        smallest_position = min(
-            range(height),
-            key=lambda y: cumulative[y][width - 1]
-        )
-
-        path = [smallest_position]
-
-        for x in range(width - 1, 0, -1):
-            candidates = [
-                y for y in range(max(0, smallest_position - 1),
-                                min(height, smallest_position + 2))
-            ]
-
-            smallest_position = min(
-                candidates,
-                key=lambda y: cumulative[y][x - 1]
-            )
-
-            path.append(smallest_position)
-
-        path.reverse()
-
-        return path
-        '''
-        Return a sequence of indices representing the lowest-energy
-        horizontal seam
-
-        Milestone 3 (pytest -m m3)
-        '''
-        raise NotImplementedError
+        transposed = self.transposed_copy()
+        return transposed.find_vertical_seam()
 
     def remove_vertical_seam(self, seam: list[int]):
         if self.width() <= 1:
@@ -148,39 +93,20 @@ class SeamCarver(Picture):
             del self[self.width() - 1, y]
 
         self._width -= 1
-        '''
-        Remove a vertical seam from the picture
-
-        Milestone 4 (pytest -m m4)
-        '''
 
     def remove_horizontal_seam(self, seam: list[int]):
-        if self.height() <= 1:
-            raise SeamError()
+        transposed = self.transposed_copy()
+        transposed.remove_vertical_seam(seam)
 
-        if len(seam) != self.width():
-            raise SeamError()
+        restored = transposed.transposed_copy()
+        self.clear()
+        self.update(restored)
+        self._width = restored.width()
+        self._height = restored.height()
 
-        for x in range(self.width()):
-            if seam[x] < 0 or seam[x] >= self.height():
-                raise SeamError()
-
-            if x > 0 and abs(seam[x] - seam[x - 1]) > 1:
-                raise SeamError()
-
-        for x in range(self.width()):
-            for y in range(seam[x], self.height() - 1):
-                self[x, y] = self[x, y + 1]
-
-        for x in range(self.width()):
-            del self[x, self.height() - 1]
-
-        self._height -= 1
-        '''
-        Remove a horizontal seam from the picture
-
-        Milestone 5 (pytest -m m5)
-        '''
+    def transposed_copy(self):
+        image = self.picture()
+        return SeamCarver(image.transpose(Image.Transpose.TRANSPOSE))
 
 class SeamError(Exception):
     pass
