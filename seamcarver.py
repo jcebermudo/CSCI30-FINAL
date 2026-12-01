@@ -43,24 +43,27 @@ class SeamCarver(Picture):
 
                 cumulative[y][x] = self.energy(x, y) + smallest_value
 
-        smallest_position = min(
-            range(width),
-            key=lambda x: cumulative[height - 1][x]
-        )
+        smallest_position = 0
+
+        for x in range(1, width):
+            if cumulative[height - 1][x] < cumulative[height - 1][smallest_position]:
+                smallest_position = x
 
         path = [smallest_position]
 
         for y in range(height - 1, 0, -1):
             candidates = [
                 x for x in range(max(0, smallest_position - 1),
-                                min(width, smallest_position + 2))
+                                 min(width, smallest_position + 2))
             ]
 
-            smallest_position = min(
-                candidates,
-                key=lambda x: cumulative[y - 1][x]
-            )
+            best_position = candidates[0]
 
+            for x in candidates:
+                if cumulative[y - 1][x] < cumulative[y - 1][best_position]:
+                    best_position = x
+
+            smallest_position = best_position
             path.append(smallest_position)
 
         path.reverse()
